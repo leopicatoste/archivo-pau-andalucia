@@ -1,0 +1,16 @@
+# Exámenes oficiales (~23 GB): se descargan con tools/download.py y se extraen con tools/build.py
+_raw_zips/*
+!_raw_zips/sources.json
+web/files/
+web/packs/
+
+# Regenerable
+.cache/
+deploy/dist/
+deploy/.wrangler/
+__pycache__/
+.venv/
+node_modules/
+
+# Copia de la versión anterior al rediseño
+_backup_pre_redesign/

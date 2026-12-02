@@ -1,0 +1,5 @@
+# Cloudflare Pages: sitio estático en dist/ (lo genera tools/export_public.py)
+# y la función functions/files/[[path]].js para /files/*.
+name = "archivo-pau-andalucia"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-01-01"

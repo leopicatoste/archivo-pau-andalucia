@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Archivo PAU Andalucía</title>
+  <meta name="description" content="Exámenes de la PAU / Selectividad de Andalucía (2010–2026): estudia, practica con repaso espaciado, analiza qué cae y genera simulacros.">
+  <meta name="theme-color" content="#2440b8">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='8' fill='%232440b8'/><rect x='5' y='5' width='54' height='54' rx='4' fill='none' stroke='%23f0b429' stroke-width='3'/><path d='M22 46V18h12a9 9 0 0 1 0 18h-6' fill='none' stroke='white' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="preload" href="vendor/fonts/bricolage-grotesque-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css?v=20261202c">
+  <script>
+    let t = null; try { t = localStorage.getItem('pau.theme'); } catch (e) {}
+    document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#/" aria-label="Archivo PAU · Inicio">
+        <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M20 46V18h13a9 9 0 0 1 0 18H26" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="brand__text"><strong>Archivo PAU</strong><small>Andalucía</small></span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Principal">
+        <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Hoy</span></a>
+        <a href="#/asignaturas" data-nav="asignaturas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Asignaturas</span></a>
+        <a href="#/entrenar" data-nav="entrenar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><span>Entrenar</span></a>
+        <a href="#/estudio" data-nav="estudio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m5.3 10V4m5.4 16v-8M20 20v-5"/></svg><span>Progreso</span></a>
+      </nav>
+      <div class="topbar__actions">
+        <button class="search-pill" id="openPalette" title="Buscar (Ctrl+K)" aria-label="Buscar asignatura, examen o tema">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="search-pill__t">Buscar…</span><kbd class="search-pill__k">Ctrl K</kbd>
+        </button>
+        <a class="streak-chip" id="streakChip" href="#/estudio" title="Racha de días estudiando" hidden></a>
+        <button class="icon-btn" id="themeToggle" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">
+          <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="main" tabindex="-1">
+    <div class="loading-screen"><div class="spinner"></div><p>Cargando archivo…</p></div>
+  </main>
+
+  <footer class="footer">
+    <p>Material oficial de la <a href="https://www.juntadeandalucia.es/economiaconocimientoempresasyuniversidad/sguit/?q=grados&d=g_b_examenes_anteriores.php" target="_blank" rel="noopener">Junta de Andalucía · Distrito Único Andaluz</a>. Herramienta de estudio no oficial.</p>
+  </footer>
+
+  <div id="viewer" class="viewer" hidden></div>
+  <div id="palette" class="palette" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // Si algo falla al arrancar, mostrarlo en vez de quedarse en «Cargando…»
+    function pauBootError(msg) {
+      var l = document.querySelector('.loading-screen p'); if (!l) return;
+      l.innerHTML = 'No se pudo cargar la aplicación.<br><small style="opacity:.7">' + String(msg).replace(/</g, '&lt;') + '</small><br><small>Prueba a recargar con Ctrl+Shift+R.</small>';
+      var sp = document.querySelector('.loading-screen .spinner'); if (sp) sp.remove();
+    }
+    addEventListener('error', function (e) { pauBootError((e.message || 'Error') + (e.filename ? ' · ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+    addEventListener('unhandledrejection', function (e) { pauBootError(e.reason && (e.reason.stack || e.reason.message) || e.reason); });
+    setTimeout(function () { if (document.querySelector('.loading-screen .spinner')) pauBootError('Tiempo de espera agotado'); }, 15000);
+  </script>
+  <script type="module" src="js/app.js?v=20261202c"></script>
+</body>
+</html>
