@@ -6,10 +6,13 @@
 // marcar hecho, favorito, abrir notas, etc.: esas acciones sólo repintan las barras.
 // En móvil la barra superior queda en una fila y los controles pasan a una barra inferior;
 // en pantallas estrechas la vista dividida se convierte en pestañas Examen / Solución.
+// Deslizar en horizontal (con la página ajustada al ancho) pasa de pestaña Examen / Solución o,
+// si no hay pestañas, al documento anterior / siguiente.
 import { esc, icon, fmtSize, fmtTime, download, toast, $ } from './util.js?v=20261202c';
 import { db, doc as getDoc, subj, KIND, docTitle } from './data.js?v=20261202c';
 import { store } from './store.js?v=20261202c';
 import { openPdf, renderPage } from './pdf.js?v=20261202c';
+import { onSwipe } from './gestures.js?v=20261202c';
 
 const root = () => document.getElementById('viewer');
 let current = null; // { id, page, split, tab, side, timer, active }
@@ -187,6 +190,7 @@ function render() {
     if (p && current && current.active !== p.dataset.pane) { current.active = p.dataset.pane; updateZoomLabel(); }
   };
   bindNotes();
+  bindSwipe($('#vBody', el));
 
   const token = ++renderToken;
   fillPane('main', $('#paneMain', el), d, token, null, current.page);
@@ -424,6 +428,43 @@ function attachGestures(st) {
 
   // Safari (iOS/macOS) envía además sus propios gestos: se anulan para que no amplíe la página entera
   el.addEventListener('gesturestart', (e) => e.preventDefault());
+}
+
+// Deslizar: ← siguiente (más reciente) / pestaña Solución, → anterior / pestaña Examen
+function swipeTarget(dir) {
+  if (!current || !dir) return null;
+  const { pair, prev, next } = ctx();
+  if (pair && current.split && narrow()) {
+    const tab = dir < 0 ? 'pair' : 'main';
+    return tab !== current.tab ? { tab } : null;
+  }
+  const t = dir < 0 ? next : prev;
+  return t ? { doc: t } : null;
+}
+function bindSwipe(body) {
+  const paneEl = () => { const st = activePane(); return st?.el || $('#paneMain', body); };
+  onSwipe(body, {
+    canStart: (e) => {
+      if (e.target.closest('.viewer__side, a, button, audio, textarea')) return false;
+      const st = activePane();
+      // Con zoom, el dedo desplaza la página: no se cambia de documento
+      return !st || (st.zoom === 'fit' && st.el.scrollWidth <= st.el.clientWidth + 2);
+    },
+    move(dx) {
+      const el = paneEl(); if (!el) return;
+      el.classList.add('is-swiping');
+      el.style.transform = `translateX(${(swipeTarget(Math.sign(dx)) ? 0.5 : 0.15) * dx}px)`;
+    },
+    end(dir) {
+      const el = paneEl();
+      if (el) { el.classList.remove('is-swiping'); el.style.transform = ''; }
+      const t = swipeTarget(dir);
+      if (!t) return;
+      if (t.tab) { current.tab = current.active = t.tab; refreshChrome(); return; }
+      openViewer(t.doc.id);
+      toast(docTitle(t.doc));
+    },
+  });
 }
 
 // ---------- Acciones ----------

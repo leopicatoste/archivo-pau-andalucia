@@ -67,7 +67,10 @@
   --radius-sm: 10px;
   --radius-lg: 20px;
   --tile-r: 7px;
-  --font: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Tras la fuente principal, fuentes del sistema con griego y símbolos matemáticos (⎛ ≤ ∫ ∈ …):
+     el navegador las usa sólo para los caracteres que Atkinson no tiene */
+  --font-math: "Segoe UI Symbol", "Cambria Math", "STIX Two Math", "Noto Sans Math", "Apple Symbols", "Noto Sans Symbols 2";
+  --font: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, var(--font-math), sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --maxw: 1240px;
@@ -366,7 +369,8 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px
   content: ""; position: absolute; inset: calc(var(--t) * .17); border-radius: 50%; border: 1.5px solid color-mix(in srgb, #1f37a6 22%, transparent);
 }
 :root[data-theme="dark"] .numtiles i { box-shadow: inset 0 0 0 calc(var(--t) * .055) #fbfcff, inset 0 0 0 calc(var(--t) * .085) #1f37a6, 0 4px 0 #4a5584, 0 14px 22px -12px rgba(0,0,0,.7); }
-@keyframes tileIn { from { opacity: 0; transform: rotateX(-80deg); } to { opacity: 1; transform: none; } }
+/* Sólo gira (sin opacidad 0): si el navegador va lento o tarda en animar, los números ya se ven */
+@keyframes tileIn { from { transform: rotateX(-70deg); } to { transform: none; } }
 
 .today__quote { font-size: clamp(15.5px, 1.4vw, 17.5px); color: var(--ink-2); margin-top: 26px; max-width: 54ch; padding-left: 16px; border-left: 3px solid var(--albero); }
 .today__cta { margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap; }
@@ -1153,15 +1157,24 @@ a, button, label, summary, .chip, .xt, .kw { touch-action: manipulation; -webkit
   .modes--mini .mode::before { height: 4px; }
   .mode--big { min-height: 0; }
   .mode h3 { font-size: 21px; }
-  /* Hoy: anillo y fichas en una sola fila */
-  .today { gap: 22px; }
-  .today__side { gap: 16px; flex-wrap: nowrap; }
-  .today__side .ring--goal { --sz: 116px !important; }
-  .ring--goal .ring__l b { font-size: 38px; }
-  .today__chips { min-width: 0; }
-  .goal__t { font-size: 13px; margin-top: 8px; }
-  .mini { padding: 10px 12px; gap: 9px; }
+  /* Hoy, compacto: la cuenta atrás y los botones arriba; meta, racha y nivel en un bloque bajo,
+     para que «Mis asignaturas» aparezca enseguida */
+  .today { gap: 0; }
+  .today__quote { display: none; }
+  .today__cta { margin-top: 20px; }
   .today__cta .btn { flex: 1 1 auto; }
+  .today__side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 20px; padding-top: 18px; }
+  .goal { grid-column: 1 / -1; flex-direction: row; gap: 14px; text-align: left; }
+  .today__side .ring--goal { --sz: 84px !important; }
+  .ring--goal .ring__l b { font-size: 28px; }
+  .ring--goal .ring__l small { font-size: 10.5px; margin-top: 1px; }
+  .goal__t { margin-top: 0; font-size: 14.5px; }
+  .today__chips { display: contents; }
+  .mini { padding: 10px 11px; gap: 9px; }
+  .mini > svg { width: 22px; height: 22px; }
+  .mini b { font-size: 19px; }
+  .mini--lv b { font-size: 14px; }
+  .mini .lv { width: 32px; height: 32px; font-size: 17px; }
   /* Progreso por asignatura: el botón baja a su propia fila */
   .sprog__i { flex-wrap: wrap; }
   .sprog__t { flex-basis: calc(100% - 56px); }
@@ -1183,8 +1196,7 @@ a, button, label, summary, .chip, .xt, .kw { touch-action: manipulation; -webkit
   .brand__text strong { font-size: 17px; }
   .nav { left: 8px; right: 8px; }
   .nav a { font-size: 11px; padding: 8px 2px; }
-  .today__side { flex-wrap: wrap; justify-content: center; }
-  .today__chips { flex-basis: 100%; }
+  .mini span { font-size: 11.5px; }
   .tiles, .tiles--big { gap: 8px; }
   .stile, .stile--big { padding: 12px; }
   .stile__name, .stile--big .stile__name { font-size: 16px; }
@@ -1196,3 +1208,25 @@ a, button, label, summary, .chip, .xt, .kw { touch-action: manipulation; -webkit
   .lvhero__stats { grid-template-columns: 1fr 1fr; }
   .adm__row { grid-template-columns: minmax(0, 1fr) 74px; }
 }
+
+/* ---------- Gestos táctiles ---------- */
+/* Pistas: atajos de teclado en ordenador, gestos en pantallas táctiles */
+.hint-touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .hint-keys { display: none; } .hint-touch { display: block; } }
+/* Práctica: la tarjeta sigue al dedo y muestra qué pasará al soltar */
+.practice-card { position: relative; touch-action: pan-y; transition: transform .2s var(--ease); }
+.practice-card.is-dragging { transition: none; }
+.swipe-tag {
+  position: absolute; top: 14px; z-index: 3; padding: 6px 14px; border-radius: 8px; border: 2.5px solid currentColor;
+  font: 800 20px var(--font-display); letter-spacing: .02em; text-transform: uppercase; pointer-events: none;
+  background: var(--surface); opacity: var(--sw, 0); transform: rotate(-8deg); right: 14px;
+}
+.practice-card:not([data-swipe]) .swipe-tag, .practice-card[data-swipe=""] .swipe-tag { display: none; }
+.practice-card[data-swipe="bien"] .swipe-tag { color: var(--ok); left: 14px; right: auto; transform: rotate(-8deg); }
+.practice-card[data-swipe="mal"] .swipe-tag { color: var(--danger); transform: rotate(8deg); }
+.practice-card[data-swipe="skip"] .swipe-tag { color: var(--muted); transform: rotate(8deg); }
+.practice-card[data-swipe="bien"] { box-shadow: 0 0 0 calc(var(--sw, 0) * 3px) var(--ok); }
+.practice-card[data-swipe="mal"] { box-shadow: 0 0 0 calc(var(--sw, 0) * 3px) var(--danger); }
+/* Visor: el panel acompaña al dedo al cambiar de documento o de pestaña */
+.viewer__pane { transition: transform .2s var(--ease); }
+.viewer__pane.is-swiping { transition: none; }

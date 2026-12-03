@@ -29,6 +29,9 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from glyphs import fix_tree  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "_raw_zips"
 WEB = ROOT / "web"
@@ -821,8 +824,8 @@ def main():
                 sj["topics"] = topic_labels(sid)
 
     for s in subjects_present:
-        (DATA / "text" / f"{s}.json").write_text(json.dumps(text_by_subject.get(s, {}), ensure_ascii=False, separators=(",", ":")))
-        (DATA / "ex" / f"{s}.json").write_text(json.dumps({"ex": ex_by_subject.get(s, []), "sec": sec_by_subject.get(s, [])}, ensure_ascii=False, separators=(",", ":")))
+        (DATA / "text" / f"{s}.json").write_text(json.dumps(fix_tree(text_by_subject.get(s, {})), ensure_ascii=False, separators=(",", ":")))
+        (DATA / "ex" / f"{s}.json").write_text(json.dumps(fix_tree({"ex": ex_by_subject.get(s, []), "sec": sec_by_subject.get(s, [])}), ensure_ascii=False, separators=(",", ":")))
 
     # Vocabulario genérico de examen: palabras frecuentes en muchas asignaturas
     word_subjects = defaultdict(int)

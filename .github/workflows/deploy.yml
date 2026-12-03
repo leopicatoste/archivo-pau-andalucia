@@ -1,0 +1,49 @@
+# Publica la web en Cloudflare Pages en cada push a main.
+#
+# No necesita los ZIPs: tools/export_public.py construye deploy/dist/ sólo con web/ y
+# deploy/zmap.json (el mapa, que va en el repositorio). Si cambias el catálogo, regenera antes
+# el mapa en local con  python tools/export_public.py --map  y súbelo junto con los datos.
+#
+# Configuración (una vez), en GitHub → Settings → Secrets and variables → Actions:
+#   CLOUDFLARE_API_TOKEN   token con permiso «Cloudflare Pages: Edit»
+#   CLOUDFLARE_ACCOUNT_ID  el ID de tu cuenta (panel de Cloudflare, columna derecha)
+name: Publicar en Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "deploy/**"
+      - "tools/export_public.py"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch: {}
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Construir deploy/dist
+        run: python tools/export_public.py
+
+      - name: Publicar
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: deploy
+          command: pages deploy --branch=main --commit-dirty=true

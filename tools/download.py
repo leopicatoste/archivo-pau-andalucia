@@ -13,6 +13,14 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+# En Windows, Python no siempre tiene la raíz de la FNMT (certificado de juntadeandalucia.es) y falla con
+# CERTIFICATE_VERIFY_FAILED. truststore verifica con el almacén del sistema: pip install truststore
+try:
+    import truststore
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 BASE = "https://www.juntadeandalucia.es/economiaconocimientoempresasyuniversidad/sguit/"
 PAGE = BASE + "?q=grados&d=g_b_examenes_anteriores.php"
 RAW = Path(__file__).resolve().parent.parent / "_raw_zips"

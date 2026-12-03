@@ -6,6 +6,7 @@ import { store } from './store.js?v=20261202c';
 import { view, go, subjectIcon, subjectHead, subjectPicker, bindSubjectHead } from './app.js?v=20261202c';
 import { activity, todayCount, goal, streak } from './progress.js?v=20261202c';
 import { confetti } from './fx.js?v=20261202c';
+import { onSwipe, isTouch } from './gestures.js?v=20261202c';
 import { loadUnits, preferredMode, topicsOf, topicLabel, unitSource, topicChips, renderUnit, renderSolution, showSimilar } from './units.js?v=20261202c';
 
 const YEARS = [['all', 'Todos los años', 0], ['2020', 'Desde 2020', 2020], ['2025', 'Formato actual', 2025]];
@@ -118,7 +119,8 @@ function drawShell(main) {
     <div>
       <div class="hud" id="pHud"></div>
       <div id="pCard"></div>
-      <p class="muted small" style="margin-top:12px;text-align:center"><span class="kbd">Espacio</span> ver solución · <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> puntuar · <span class="kbd">S</span> saltar · <span class="kbd">P</span> parecidos</p>
+      <p class="muted small hint-keys" style="margin-top:12px;text-align:center"><span class="kbd">Espacio</span> ver solución · <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> puntuar · <span class="kbd">S</span> saltar · <span class="kbd">P</span> parecidos</p>
+      <p class="muted small hint-touch" style="margin-top:12px;text-align:center">Toca el ejercicio para ver la solución · desliza ← para saltar<br>Con la solución: desliza → si te salió bien, ← si te salió mal</p>
     </div>
     <aside class="practice__side">
       <div class="card card--pad" id="pFilters"></div>
@@ -126,8 +128,40 @@ function drawShell(main) {
     </aside>
   </div>`;
   bindSubjectHead(main);
+  bindSwipe($('#pCard'));
   drawHud();
   drawFilters();
+}
+
+// Móvil: la tarjeta sigue al dedo. Sin solución, ← salta; con solución, → bien y ← mal.
+function swipeAction(dir) {
+  if (!dir || !P?.cur) return null;
+  if (!P.shown) return dir < 0 ? { k: 'skip', label: 'Saltar' } : null;
+  return dir > 0 ? { k: 'bien', label: 'Bien' } : { k: 'mal', label: 'Mal' };
+}
+function bindSwipe(box) {
+  const card = () => $('.practice-card', box);
+  onSwipe(box, {
+    canStart: (e) => !!card() && !e.target.closest('button, a, input, select, textarea, .rate'),
+    move(dx) {
+      const c = card(); if (!c) return;
+      const a = swipeAction(Math.sign(dx));
+      const k = Math.min(1, Math.abs(dx) / (box.clientWidth * 0.28));
+      c.classList.add('is-dragging');
+      c.style.transform = `translateX(${a ? dx : dx * 0.25}px) rotate(${(a ? dx : dx * 0.25) / 40}deg)`;
+      c.dataset.swipe = a ? a.k : '';
+      c.style.setProperty('--sw', a ? k.toFixed(2) : 0);
+      const tag = $('.swipe-tag', c); if (tag && a) tag.textContent = a.label;
+    },
+    end(dir) {
+      const c = card(); if (!c) return;
+      const a = swipeAction(dir);
+      c.classList.remove('is-dragging');
+      if (!a) { c.style.transform = ''; c.style.setProperty('--sw', 0); return; }
+      c.style.transform = `translateX(${dir * box.clientWidth * 1.2}px) rotate(${dir * 12}deg)`;
+      setTimeout(() => (a.k === 'skip' ? next() : rate(a.k)), 170);
+    },
+  });
 }
 
 // Marcador de la sesión: meta diaria, ejercicios de la sesión, racha de aciertos y XP
@@ -221,7 +255,7 @@ function drawCard() {
   }
   const c = store.card(u.id);
   el.innerHTML = `
-  <article class="card practice-card is-flip">
+  <article class="card practice-card is-flip"><span class="swipe-tag" aria-hidden="true"></span>
     <div class="practice-card__head">
       <div style="min-width:0">
         <div class="row" style="gap:6px;flex-wrap:wrap">${c ? `<span class="badge ${c.due <= Date.now() ? 'badge--accent' : ''}">Repaso · nivel ${c.b}/5</span>` : '<span class="badge badge--brand">Nuevo</span>'}${topicChips(u)}</div>
@@ -250,6 +284,8 @@ function drawCard() {
   </article>`;
   renderUnit(u, $('[data-canvas]', el));
   el.onclick = (e) => {
+    // En pantallas táctiles, tocar el ejercicio muestra la solución
+    if (!P.shown && isTouch() && e.target.closest('[data-canvas]') && !e.target.closest('a, button')) return reveal();
     const b = e.target.closest('[data-act],[data-r]'); if (!b) return;
     if (b.dataset.r) return rate(b.dataset.r);
     const a = b.dataset.act;
